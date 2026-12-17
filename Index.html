@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Winter Festival Lockout: Tech Edition</title>
+  <style>
+    /* =========================================
+       THEME VARIABLES & BASE STYLES
+       ========================================= */
+    :root {
+      --bg-deep: #070d1d;
+      --bg-mid: #0f1b38;
+      --bg-glow: #1a2c54;
+      --card-bg: rgba(15, 27, 56, 0.72);
+      --card-border: rgba(148, 197, 255, 0.22);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --amber: #f59e0b;
+      --amber-light: #fcd34d;
+      --amber-glow: rgba(245, 158, 11, 0.35);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.28);
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --red: #f43f5e;
+      --red-bg: rgba(244, 63, 94, 0.16);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 82% 18%, rgba(245, 158, 11, 0.16), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(30, 58, 138, 0.35), transparent 55%),
+        linear-gradient(160deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #091326 100%);
+      overflow-x: hidden;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle circuit grid overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 197, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 197, 255, 0.04) 1px, transparent 1px);
+      background-size: 38px 38px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Snow & confetti canvas */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Main iframe-friendly container */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 18px 14px 28px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Frosted glass card */
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow:
+        0 18px 45px rgba(2, 6, 23, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* =========================================
+       HEADER & LIVE 20-CHARACTER TRACKER
+       ========================================= */
+    .top-panel {
+      padding: 14px 16px 16px;
+    }
+
+    .brand-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lantern-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(56, 189, 248, 0.15));
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 16px var(--amber-glow);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      color: #fff;
+    }
+
+    .brand-title .sub {
+      font-size: 0.78rem;
+      color: var(--amber-light);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.15);
+      color: #fda4af;
+      transition: all 0.35s ease;
+    }
+
+    .status-pill.unlocked {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .progress-meta strong {
+      color: var(--text-main);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.15);
+      overflow: hidden;
+      margin-bottom: 12px;
+      border: 1px solid rgba(148, 197, 255, 0.12);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyan), var(--amber), var(--amber-light));
+      box-shadow: 0 0 12px var(--amber-glow);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 20-Character Tracker Grid */
+    .code-tracker {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    @media (min-width: 720px) {
+      .code-tracker {
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+        gap: 5px;
+      }
+    }
+
+    .slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 2px 6px;
+      border-radius: 8px;
+      background: rgba(7, 13, 29, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.25s ease;
+    }
+
+    .slot-num {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      line-height: 1;
+      margin-bottom: 3px;
+    }
+
+    .slot-char {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: rgba(148, 163, 184, 0.45);
+      line-height: 1.1;
+      min-height: 18px;
+    }
+
+    .slot.active {
+      border-color: var(--amber);
+      box-shadow: 0 0 10px var(--amber-glow);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .slot.active .slot-num {
+      color: var(--amber-light);
+    }
+
+    .slot.solved {
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    .slot.solved .slot-char {
+      color: #6ee7b7;
+      text-shadow: 0 0 8px rgba(16, 185, 129, 0.45);
+    }
+
+    /* =========================================
+       STAGE / SCREENS
+       ========================================= */
+    .stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .screen {
+      display: none;
+      padding: 28px 24px;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Intro Screen */
+    .intro-hero {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .intro-kicker {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber-light);
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      margin-bottom: 14px;
+    }
+
+    .intro-hero h2 {
+      font-size: clamp(1.7rem, 4vw, 2.35rem);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 14px;
+      background: linear-gradient(120deg, #ffffff 20%, #fde68a 65%, #7dd3fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .intro-story {
+      font-size: 1.02rem;
+      color: #e2e8f0;
+      margin-bottom: 20px;
+    }
+
+    .intro-rules {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .rule-box {
+      background: rgba(7, 13, 29, 0.55);
+      border: 1px solid rgba(148, 197, 255, 0.16);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .rule-box .rule-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .rule-box p {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+      border-color: rgba(254, 243, 199, 0.45);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(56, 189, 248, 0.14);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: rgba(148, 163, 184, 0.22);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.45);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    /* Puzzle Screen */
+    .room-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(148, 197, 255, 0.15);
+    }
+
+    .room-badge {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .room-title {
+      font-size: clamp(1.25rem, 3vw, 1.65rem);
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 14px;
+    }
+
+    .question-box {
+      background: rgba(7, 13, 29, 0.62);
+      border: 1px solid rgba(148, 197, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: 18px 18px;
+      font-size: 1.02rem;
+      color: #e2e8f0;
+      white-space: pre-line;
+      margin-bottom: 20px;
+      line-height: 1.65;
+    }
+
+    .answer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: stretch;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .answer-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(7, 13, 29, 0.82);
+      border: 2px solid rgba(148, 197, 255, 0.32);
+      border-radius: var(--radius-md);
+      padding: 6px 14px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .answer-input-wrap:focus-within {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px var(--amber-glow);
+    }
+
+    .answer-input-wrap label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    #answer-input {
+      width: 58px;
+      height: 44px;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.7rem;
+      font-weight: 800;
+      text-align: center;
+      text-transform: uppercase;
+      caret-color: var(--amber);
+    }
+
+    .feedback {
+      min-height: 44px;
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .feedback.error {
+      display: flex;
+      background: var(--red-bg);
+      border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+
+    .feedback.success {
+      display: flex;
+      background: var(--green-bg);
+      border: 1px solid rgba(16, 185, 129, 0.55);
+      color: #6ee7b7;
+    }
+
+    .shake {
+      animation: shakeX 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes shakeX {
+      10%, 90% { transform: translateX(-4px); }
+      20%, 80% { transform: translateX(6px); }
+      30%, 50%, 70% { transform: translateX(-7px); }
+      40%, 60% { transform: translateX(7px); }
+    }
+
+    .hint-area {
+      margin-top: 8px;
+    }
+
+    .hint-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(252, 211, 77, 0.35);
+      color: #fde68a;
+      font-size: 0.9rem;
+    }
+
+    .hint-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    /* Victory Screen */
+    .victory-hero {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .victory-hero h2 {
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 900;
+      color: #6ee7b7;
+      margin-bottom: 10px;
+    }
+
+    .code-display {
+      font-family: var(--font-mono);
+      font-size: clamp(1.15rem, 3.6vw, 1.8rem);
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--amber-light);
+      background: rgba(7, 13, 29, 0.85);
+      border: 2px solid rgba(252, 211, 77, 0.55);
+      border-radius: var(--radius-md);
+      padding: 16px 14px;
+      margin: 18px 0 14px;
+      box-shadow: 0 0 28px var(--amber-glow);
+      word-break: break-all;
+    }
+
+    .victory-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .final-verify-box {
+      background: rgba(7, 13, 29, 0.62);
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      text-align: left;
+    }
+
+    .final-verify-box label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+    }
+
+    .verify-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    #final-code-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(148, 197, 255, 0.35);
+      background: rgba(15, 27, 56, 0.85);
+      color: #fff;
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      outline: none;
+    }
+
+    #final-code-input:focus {
+      border-color: var(--amber);
+      box-shadow: 0 0 0 3px var(--amber-glow);
+    }
+
+    .lights-on-banner {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(245, 158, 11, 0.22));
+      border: 1px solid rgba(252, 211, 77, 0.6);
+      color: #fef3c7;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.32);
+    }
+
+    .lights-on-banner.visible {
+      display: block;
+      animation: fadeIn 0.35s ease;
+    }
+
+    /* Footer */
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 4px 6px;
+    }
+
+    .copy-toast {
+      font-size: 0.82rem;
+      color: #6ee7b7;
+      font-weight: 700;
+      min-height: 18px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .screen {
+        padding: 20px 16px;
+      }
+      .answer-row {
+        flex-direction: column;
+      }
+      .answer-input-wrap {
+        justify-content: center;
+      }
+      .btn-primary {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Subtle falling snow & victory confetti canvas -->
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Panel: Brand + Status + Progress + 20-Character Code Tracker -->
+    <header class="glass-card top-panel">
+      <div class="brand-row">
+        <div class="brand-title">
+          <div class="lantern-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M9 3h6m-5 3h4l2 4v6a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3v-6l2-4Z" stroke="#fcd34d" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 10v5" stroke="#fff7ed" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="2" fill="#f59e0b"/>
+            </svg>
+          </div>
+          <div>
+            <h1>The Winter Festival Lockout</h1>
+            <div class="sub">Tech Edition • 9th Grade Escape Room</div>
+          </div>
+        </div>
+        <div id="status-pill" class="status-pill" role="status">
+          <span class="status-dot"></span>
+          <span id="status-text">PANEL LOCKED</span>
+        </div>
+      </div>
+
+      <div class="progress-meta">
+        <span id="progress-label">Ready to begin</span>
+        <span>Unlocked: <strong id="solved-count">0</strong> / 20</span>
+      </div>
+      <div class="progress-track" aria-hidden="true">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+
+      <div id="code-tracker" class="code-tracker" aria-label="20-character override code tracker"></div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="stage">
+      <!-- Intro Screen -->
+      <section id="intro-screen" class="glass-card screen active">
+        <div class="intro-hero">
+          <div class="intro-kicker">Emergency Override Protocol</div>
+          <h2>Restore the Festival Network</h2>
+          <p class="intro-story">
+            The Winter Festival opens in 45 minutes. The booths are ready, the smart lanterns are hung, and the first guests are on their way. Then the festival's automated control panel flashes <strong>LOCKED</strong>. Solve the 20 tech-room puzzles to recover the override code and bring the festival network back online.
+          </p>
+
+          <div class="intro-rules">
+            <div class="rule-box">
+              <div class="rule-label">Strict Lockout</div>
+              <p>You see one room at a time and must solve it to unlock the next room.</p>
+            </div>
+            <div class="rule-box">
+              <div class="rule-label">1 Character Per Room</div>
+              <p>Enter a single digit (0–9) or letter (A–Z). Letters are case-insensitive.</p>
+            </div>
+            <div class="rule-box">
+              <div class="rule-label">Auto-Saved</div>
+              <p>Your unlocked characters stay saved in the live tracker bar above.</p>
+            </div>
+          </div>
+
+          <button id="start-btn" class="btn btn-primary" type="button">
+            Start Escape Room →
+          </button>
+        </div>
+      </section>
+
+      <!-- Puzzle Screen -->
+      <section id="puzzle-screen" class="glass-card screen">
+        <div class="room-header">
+          <span id="room-badge" class="room-badge">ROOM 1 OF 20</span>
+          <span id="attempt-counter" style="font-size:0.8rem; color: var(--text-muted); font-weight:600;">Attempts: 0</span>
+        </div>
+
+        <h2 id="room-title" class="room-title">Room Title</h2>
+        <div id="room-question" class="question-box"></div>
+
+        <form id="puzzle-form" autocomplete="off">
+          <div class="answer-row">
+            <div class="answer-input-wrap" id="input-wrap">
+              <label for="answer-input">Code Char</label>
+              <input
+                id="answer-input"
+                type="text"
+                maxlength="1"
+                inputmode="text"
+                aria-label="Enter single digit or letter answer"
+                placeholder="?"
+                required
+              />
+            </div>
+            <button id="submit-btn" class="btn btn-primary" type="submit">
+              Submit Answer
+            </button>
+          </div>
+        </form>
+
+        <div id="feedback" class="feedback" role="alert" aria-live="polite"></div>
+
+        <div class="hint-area">
+          <button id="hint-btn" class="btn btn-secondary" type="button" style="display:none; padding: 8px 14px; font-size: 0.85rem;">
+            Need a Hint?
+          </button>
+          <div id="hint-box" class="hint-box"></div>
+        </div>
+      </section>
+
+      <!-- Victory Screen -->
+      <section id="victory-screen" class="glass-card screen">
+        <div class="victory-hero">
+          <div class="intro-kicker" style="color:#6ee7b7; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.14);">
+            All 20 Rooms Unlocked
+          </div>
+          <h2>Festival Override Code Recovered!</h2>
+          <p style="color:#cbd5e1; font-size:0.98rem;">
+            Incredible work! Every room puzzle is solved. Copy your 20-character override code below or enter it into the final control panel to turn the festival lights back on.
+          </p>
+
+          <div id="final-code-display" class="code-display">80BS60E4Q67S16H299S9</div>
+          <div id="copy-toast" class="copy-toast" aria-live="polite"></div>
+
+          <div class="victory-actions">
+            <button id="copy-code-btn" class="btn btn-secondary" type="button">
+              Copy Code
+            </button>
+          </div>
+
+          <div class="final-verify-box">
+            <label for="final-code-input">Final Control Panel Confirmation (enter the 20-character code):</label>
+            <div class="verify-row">
+              <input
+                id="final-code-input"
+                type="text"
+                maxlength="20"
+                placeholder="80BS60E4Q67S16H299S9"
+                aria-label="Enter the 20-character override code"
+              />
+              <button id="lights-btn" class="btn btn-primary" type="button">
+                Turn On Festival Lights!
+              </button>
+            </div>
+            <div id="verify-feedback" class="feedback" style="margin-top:12px; margin-bottom:0;" role="alert"></div>
+            <div id="lights-on-banner" class="lights-on-banner">
+              SYSTEM ONLINE! The Winter Festival lights are glowing and the network is restored. Great job!
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>Keep every zero • No spaces or hyphens</span>
+      <button id="reset-btn" class="btn btn-ghost" type="button">Reset Progress</button>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================
+         ESCAPE ROOM DATA (EXACT 20 ROOMS)
+         ========================================= */
+      const ROOMS = [
+        {
+          id: 1,
+          title: "The Ticket Booth Database",
+          question: "A database table stores student tickets as 0 and adult tickets as 1. In a quick scan of the last hour, the system counts a total of 20 tickets (s + a = 20) and logs $124 in revenue (5s + 8a = 124). How many adult tickets (1) are in the database?",
+          answer: "8",
+          hint: "Substitute s = 20 - a into 5s + 8a = 124."
+        },
+        {
+          id: 2,
+          title: "The Smart Cocoa Dispenser",
+          question: "A programmable drink dispenser monitors CPU temperature in Celsius. During peak hours, it mixes data from two sensors: 12 readings at 20°C and 8 readings at 45°C. What is the ones digit of the weighted average temperature?",
+          answer: "0",
+          hint: "Compute (12 × 20 + 8 × 45) ÷ 20, then take the last digit."
+        },
+        {
+          id: 3,
+          title: "The LED Lantern Array",
+          question: "An Arduino microcontroller runs a loop to flash 6 LEDs in a strict sequence: Cyan, Indigo, Green, Emerald, Blue, Silver. If the loop keeps running, what is the first letter of the color of the 149th flash?",
+          answer: "B",
+          hint: "Find the remainder when 149 is divided by 6."
+        },
+        {
+          id: 4,
+          title: "The UI/UX Design Lab",
+          question: "Four student developers (Maya, Leo, Zoe, and Sam) are assigned a different front-end task: Graphics, Scripting, Prototyping, and Styling.\n• Neither Maya nor Sam worked on Scripting or Styling.\n• Sam handled the Graphics.\n• Zoe did not do the Prototyping.\nWhat is the first letter of the task Zoe was assigned?",
+          answer: "S",
+          hint: "Both Scripting and Styling start with the same letter!"
+        },
+        {
+          id: 5,
+          title: "The Server Rack Footprint",
+          question: "A festival server rack uses a cooling vent whose length is twice its width. When IT upgrades the rack, adding 3 cm to both the length and width increases the surface area by 63 cm². What was the original width (in cm)?",
+          answer: "6",
+          hint: "Solve (2w + 3)(w + 3) = 2w² + 63 for w."
+        },
+        {
+          id: 6,
+          title: "The Data Packet (Binary to Decimal)",
+          question: "A network packet arrives with the 8-bit binary payload 00001010. Convert this binary number to decimal, then take the ones digit of your answer.",
+          answer: "0",
+          hint: "1010 in binary is 8 + 2."
+        },
+        {
+          id: 7,
+          title: "The Network Routing Switch",
+          question: "Five data packets (Alpha, Beta, Cloud, Data, Ethernet) arrive at a router and are placed in a queue:\n• Cloud is ahead of Beta, which is ahead of Ethernet.\n• Alpha is directly behind Data.\n• Data is not first, and Ethernet is not last.\nWhat is the first letter of the packet in 3rd place in the queue?",
+          answer: "E",
+          hint: "The only order that satisfies all clues has Data and Alpha in 4th and 5th place."
+        },
+        {
+          id: 8,
+          title: "The Cybersecurity Firewall",
+          question: "A spam filter runs on probability. Based on server logs, an incoming email has a 25% chance of triggering 8 security alerts, a 50% chance of triggering 4 alerts, and a 25% chance of triggering 0 alerts. What is the expected value (average number of alerts) per email?",
+          answer: "4",
+          hint: "Calculate 0.25(8) + 0.50(4) + 0.25(0)."
+        },
+        {
+          id: 9,
+          title: "The Encryption Terminal",
+          question: "A Caesar cipher shifts every letter in the alphabet forward by 3 spaces (A → D, B → E, etc.). Encrypt the networking acronym LAN using this +3 shift. What is the last letter of the encrypted string?",
+          answer: "Q",
+          hint: "Shift the letter N forward by 3 letters in the alphabet."
+        },
+        {
+          id: 10,
+          title: "The Ethernet Cable Bin",
+          question: "A pitch-black IT closet holds 14 red cables (7 shielded, 7 unshielded), 10 blue cables (5 shielded, 5 unshielded), and 6 green cables (3 shielded, 3 unshielded). What is the minimum number of cables you must pull out in the dark to be 100% certain you have one shielded and one unshielded cable of the same color? Subtract 10 from your answer to get your digit.",
+          answer: "6",
+          hint: "Worst case: you pull all shielded cables of every color first (7 + 5 + 3 = 15), then 1 more."
+        },
+        {
+          id: 11,
+          title: "The Algorithm Complexity Lab",
+          question: "A nested loop in Python runs the following number of operations based on input size n:\n• n = 1 → 2 operations\n• n = 2 → 6 operations\n• n = 3 → 12 operations\n• n = 4 → 20 operations\n• n = 5 → 30 operations\nHow many operations will it run when n = 8? Take the tens digit of that number.",
+          answer: "7",
+          hint: "The formula is n × (n + 1)."
+        },
+        {
+          id: 12,
+          title: "The String Manipulation Terminal",
+          question: "Trace this pseudocode step-by-step:\n1. word = \"SYSTEM\"\n2. Reverse word\n3. Remove all vowels (A, E, I, O, U)\n4. Return the 3rd character (1-indexed).\nWhat letter is returned?",
+          answer: "S",
+          hint: "\"SYSTEM\" reversed is \"METSYS\". Remove vowels and pick the 3rd letter."
+        },
+        {
+          id: 13,
+          title: "The Power Supply Unit (PSU)",
+          question: "A Python script checks voltage thresholds using the equation: 3(2v - 4) - 2(v + 5) = 18. Solve for v, then take the tens digit of your answer.",
+          answer: "1",
+          hint: "Expand to 6v - 12 - 2v - 10 = 18 and solve for v."
+        },
+        {
+          id: 14,
+          title: "The Password Combinations Lab",
+          question: "An IT admin needs to select 2 different security cameras out of a group of 4 available cameras to monitor the main stage. How many unique pairs of cameras can be chosen?",
+          answer: "6",
+          hint: "Order doesn't matter: (4 × 3) ÷ 2."
+        },
+        {
+          id: 15,
+          title: "The Web Protocol Inspector",
+          question: "In web development, what is the first letter of the standard secure protocol used to encrypt data between your browser and a website (for example, _____://festival.org)?",
+          answer: "H",
+          hint: "It stands for Hypertext Transfer Protocol Secure."
+        },
+        {
+          id: 16,
+          title: "The Fiber Optic Download",
+          question: "Server A can download the festival OS update in 6 hours. Server B can download the exact same file in 3 hours. If both servers split the download and work together simultaneously at their constant rates, how many hours will it take to finish?",
+          answer: "2",
+          hint: "Add their hourly rates: 1/6 + 1/3."
+        },
+        {
+          id: 17,
+          title: "The Bandwidth Monitor",
+          question: "A festival livestream transmits data at a constant rate of 150 megabits per second (Mbps). If a guest records for 12 seconds, how many megabits of data are recorded? Divide the total megabits by 200 to get your digit.",
+          answer: "9",
+          hint: "First multiply 150 × 12, then divide by 200."
+        },
+        {
+          id: 18,
+          title: "The RGB Color Picker",
+          question: "In HTML/CSS, colors are written in Hexadecimal (base-16), where A = 10, B = 11, C = 12, D = 13, E = 14, and F = 15. If the red channel value is 0F, subtract 6 from its decimal value to get your digit.",
+          answer: "9",
+          hint: "0F in decimal is 15."
+        },
+        {
+          id: 19,
+          title: "The ASCII Decoder",
+          question: "In the ASCII character table, uppercase A is decimal 65, B is 66, C is 67, and so on. What letter corresponds to ASCII decimal value 83?",
+          answer: "S",
+          hint: "83 - 65 = 18 steps after A (the 19th letter of the alphabet)."
+        },
+        {
+          id: 20,
+          title: "The Final Logic Gate",
+          question: "In Boolean logic, evaluate this expression:\nx = 6, y = 6\nIf (x + y == 12) AND (2 * x - y == 6) is True, calculate y + 3. What is your final digit?",
+          answer: "9",
+          hint: "Both conditions are True, so simply calculate 6 + 3."
+        }
+      ];
+
+      const FINAL_CODE = ROOMS.map((r) => r.answer).join(""); // 80BS60E4Q67S16H299S9
+      const STORAGE_KEY = "winter_festival_lockout_tech_v1";
+
+      /* =========================================
+         APP STATE
+         ========================================= */
+      let state = {
+        started: false,
+        currentIndex: 0,
+        solved: [], // array of unlocked characters
+        wrongAttemptsCurrent: 0,
+        lightsOn: false
+      };
+
+      let isAdvancing = false;
+      let confettiActive = false;
+
+      /* =========================================
+         DOM ELEMENTS
+         ========================================= */
+      const introScreen = document.getElementById("intro-screen");
+      const puzzleScreen = document.getElementById("puzzle-screen");
+      const victoryScreen = document.getElementById("victory-screen");
+
+      const statusPill = document.getElementById("status-pill");
+      const statusText = document.getElementById("status-text");
+      const progressLabel = document.getElementById("progress-label");
+      const solvedCountEl = document.getElementById("solved-count");
+      const progressFill = document.getElementById("progress-fill");
+      const codeTrackerEl = document.getElementById("code-tracker");
+
+      const startBtn = document.getElementById("start-btn");
+      const roomBadge = document.getElementById("room-badge");
+      const attemptCounter = document.getElementById("attempt-counter");
+      const roomTitle = document.getElementById("room-title");
+      const roomQuestion = document.getElementById("room-question");
+      const puzzleForm = document.getElementById("puzzle-form");
+      const inputWrap = document.getElementById("input-wrap");
+      const answerInput = document.getElementById("answer-input");
+      const submitBtn = document.getElementById("submit-btn");
+      const feedbackEl = document.getElementById("feedback");
+      const hintBtn = document.getElementById("hint-btn");
+      const hintBox = document.getElementById("hint-box");
+
+      const finalCodeDisplay = document.getElementById("final-code-display");
+      const copyCodeBtn = document.getElementById("copy-code-btn");
+      const copyToast = document.getElementById("copy-toast");
+      const finalCodeInput = document.getElementById("final-code-input");
+      const lightsBtn = document.getElementById("lights-btn");
+      const verifyFeedback = document.getElementById("verify-feedback");
+      const lightsOnBanner = document.getElementById("lights-on-banner");
+      const resetBtn = document.getElementById("reset-btn");
+
+      /* =========================================
+         STORAGE HELPERS
+         ========================================= */
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Gracefully ignore storage restrictions inside strict iframes
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.solved)) {
+            state.started = Boolean(parsed.started);
+            state.currentIndex = Math.min(Math.max(0, Number(parsed.currentIndex) || 0), ROOMS.length);
+            state.solved = parsed.solved.slice(0, ROOMS.length);
+            state.wrongAttemptsCurrent = 0;
+            state.lightsOn = Boolean(parsed.lightsOn);
+          }
+        } catch (err) {
+          // Ignore invalid/blocked storage
+        }
+      }
+
+      /* =========================================
+         UI RENDERING
+         ========================================= */
+      function buildTracker() {
+        codeTrackerEl.innerHTML = "";
+        for (let i = 0; i < ROOMS.length; i++) {
+          const slot = document.createElement("div");
+          slot.className = "slot";
+          slot.id = "slot-" + i;
+
+          const num = document.createElement("span");
+          num.className = "slot-num";
+          num.textContent = String(i + 1);
+
+          const ch = document.createElement("span");
+          ch.className = "slot-char";
+          ch.textContent = state.solved[i] ? state.solved[i] : "–";
+
+          slot.appendChild(num);
+          slot.appendChild(ch);
+          codeTrackerEl.appendChild(slot);
+        }
+      }
+
+      function updateHeader() {
+        const count = state.solved.length;
+        solvedCountEl.textContent = String(count);
+        const pct = Math.round((count / ROOMS.length) * 100);
+        progressFill.style.width = pct + "%";
+
+        if (count >= ROOMS.length) {
+          progressLabel.textContent = "All 20 rooms unlocked!";
+          statusPill.classList.add("unlocked");
+          statusText.textContent = state.lightsOn ? "LIGHTS ONLINE" : "CODE RECOVERED";
+        } else if (!state.started) {
+          progressLabel.textContent = "Ready to begin";
+          statusPill.classList.remove("unlocked");
+          statusText.textContent = "PANEL LOCKED";
+        } else {
+          progressLabel.textContent = `Room ${state.currentIndex + 1} of ${ROOMS.length}`;
+          statusPill.classList.remove("unlocked");
+          statusText.textContent = "PANEL LOCKED";
+        }
+
+        for (let i = 0; i < ROOMS.length; i++) {
+          const slot = document.getElementById("slot-" + i);
+          if (!slot) continue;
+          const ch = slot.querySelector(".slot-char");
+          slot.classList.remove("solved", "active");
+          if (state.solved[i]) {
+            slot.classList.add("solved");
+            ch.textContent = state.solved[i];
+          } else {
+            ch.textContent = "–";
+            if (state.started && i === state.currentIndex) {
+              slot.classList.add("active");
+            }
+          }
+        }
+      }
+
+      function showScreen(screenEl) {
+        [introScreen, puzzleScreen, victoryScreen].forEach((el) => el.classList.remove("active"));
+        screenEl.classList.add("active");
+      }
+
+      function renderCurrentRoom() {
+        if (state.solved.length >= ROOMS.length) {
+          showVictoryScreen();
+          return;
+        }
+        const room = ROOMS[state.currentIndex];
+        roomBadge.textContent = `ROOM ${room.id} OF ${ROOMS.length}`;
+        roomTitle.textContent = room.title;
+        roomQuestion.textContent = room.question;
+        attemptCounter.textContent = `Attempts: ${state.wrongAttemptsCurrent}`;
+
+        answerInput.value = "";
+        answerInput.disabled = false;
+        submitBtn.disabled = false;
+        feedbackEl.className = "feedback";
+        feedbackEl.textContent = "";
+
+        hintBtn.style.display = state.wrongAttemptsCurrent >= 1 ? "inline-flex" : "none";
+        hintBox.classList.remove("visible");
+        hintBox.textContent = `Hint: ${room.hint}`;
+
+        showScreen(puzzleScreen);
+        updateHeader();
+
+        setTimeout(() => {
+          answerInput.focus();
+        }, 120);
+      }
+
+      function showVictoryScreen() {
+        finalCodeDisplay.textContent = FINAL_CODE;
+        showScreen(victoryScreen);
+        updateHeader();
+        confettiActive = true;
+        spawnConfettiBurst(120);
+
+        if (state.lightsOn) {
+          finalCodeInput.value = FINAL_CODE;
+          lightsOnBanner.classList.add("visible");
+          verifyFeedback.className = "feedback";
+          verifyFeedback.textContent = "";
+        } else {
+          lightsOnBanner.classList.remove("visible");
+        }
+      }
+
+      /* =========================================
+         GAMEPLAY HANDLERS
+         ========================================= */
+      startBtn.addEventListener("click", () => {
+        state.started = true;
+        saveState();
+        renderCurrentRoom();
+      });
+
+      puzzleForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (isAdvancing) return;
+
+        const room = ROOMS[state.currentIndex];
+        const guess = answerInput.value.trim().toUpperCase().slice(0, 1);
+
+        if (!guess) {
+          answerInput.focus();
+          return;
+        }
+
+        if (guess === room.answer.toUpperCase()) {
+          // Correct!
+          isAdvancing = true;
+          state.solved[state.currentIndex] = room.answer.toUpperCase();
+          state.wrongAttemptsCurrent = 0;
+          answerInput.disabled = true;
+          submitBtn.disabled = true;
+          feedbackEl.className = "feedback success";
+          feedbackEl.textContent = `UNLOCKED! Room ${room.id} character "${room.answer}" recorded.`;
+          updateHeader();
+          saveState();
+
+          setTimeout(() => {
+            state.currentIndex++;
+            isAdvancing = false;
+            saveState();
+            if (state.currentIndex >= ROOMS.length) {
+              showVictoryScreen();
+            } else {
+              renderCurrentRoom();
+            }
+          }, 950);
+        } else {
+          // Incorrect — strict lockout!
+          state.wrongAttemptsCurrent++;
+          attemptCounter.textContent = `Attempts: ${state.wrongAttemptsCurrent}`;
+          feedbackEl.className = "feedback error";
+          feedbackEl.textContent = "ACCESS DENIED - Try again!";
+          hintBtn.style.display = "inline-flex";
+
+          // Restart shake animation cleanly
+          inputWrap.classList.remove("shake");
+          void inputWrap.offsetWidth;
+          inputWrap.classList.add("shake");
+
+          answerInput.select();
+          answerInput.focus();
+        }
+      });
+
+      hintBtn.addEventListener("click", () => {
+        hintBox.classList.toggle("visible");
+      });
+
+      // Keep answer input uppercase single character
+      answerInput.addEventListener("input", () => {
+        answerInput.value = answerInput.value.trim().toUpperCase().slice(0, 1);
+      });
+
+      // Copy code button (iframe-safe fallback)
+      copyCodeBtn.addEventListener("click", () => {
+        const temp = document.createElement("textarea");
+        temp.value = FINAL_CODE;
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(temp);
+
+        copyToast.textContent = copied
+          ? "Override code copied to clipboard!"
+          : `Select and copy manually: ${FINAL_CODE}`;
+        setTimeout(() => {
+          copyToast.textContent = "";
+        }, 3000);
+      });
+
+      // Final confirmation check
+      lightsBtn.addEventListener("click", () => {
+        const entered = finalCodeInput.value.replace(/[\s-]/g, "").toUpperCase();
+        if (entered === FINAL_CODE) {
+          state.lightsOn = true;
+          saveState();
+          updateHeader();
+          verifyFeedback.className = "feedback success";
+          verifyFeedback.textContent = "CODE ACCEPTED! Restoring festival power...";
+          lightsOnBanner.classList.add("visible");
+          spawnConfettiBurst(160);
+        } else {
+          verifyFeedback.className = "feedback error";
+          verifyFeedback.textContent = "Code mismatch. Check all 20 characters with no spaces or hyphens.";
+        }
+      });
+
+      // Reset progress (custom inline confirmation without confirm())
+      let resetArmed = false;
+      let resetTimer = null;
+      resetBtn.addEventListener("click", () => {
+        if (!resetArmed) {
+          resetArmed = true;
+          resetBtn.textContent = "Click again to confirm reset";
+          resetBtn.style.color = "#fda4af";
+          resetTimer = setTimeout(() => {
+            resetArmed = false;
+            resetBtn.textContent = "Reset Progress";
+            resetBtn.style.color = "";
+          }, 3500);
+          return;
+        }
+
+        clearTimeout(resetTimer);
+        resetArmed = false;
+        resetBtn.textContent = "Reset Progress";
+        resetBtn.style.color = "";
+
+        state = {
+          started: false,
+          currentIndex: 0,
+          solved: [],
+          wrongAttemptsCurrent: 0,
+          lightsOn: false
+        };
+        confettiActive = false;
+        confettiParticles.length = 0;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (err) {
+          // ignore
+        }
+        buildTracker();
+        updateHeader();
+        showScreen(introScreen);
+      });
+
+      /* =========================================
+         CANVAS FX: SNOWFALL & VICTORY CONFETTI
+         ========================================= */
+      const canvas = document.getElementById("fx-canvas");
+      const ctx = canvas.getContext("2d");
+      let width = 0;
+      let height = 0;
+      const snowflakes = [];
+      const confettiParticles = [];
+
+      function resizeCanvas() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      }
+
+      function initSnow() {
+        snowflakes.length = 0;
+        const count = Math.min(75, Math.max(30, Math.floor(window.innerWidth / 18)));
+        for (let i = 0; i < count; i++) {
+          snowflakes.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 2.2 + 0.8,
+            speedY: Math.random() * 0.65 + 0.25,
+            speedX: (Math.random() - 0.5) * 0.35,
+            opacity: Math.random() * 0.55 + 0.2
+          });
+        }
+      }
+
+      function spawnConfettiBurst(amount) {
+        const colors = ["#fcd34d", "#f59e0b", "#38bdf8", "#6ee7b7", "#ffffff"];
+        for (let i = 0; i < amount; i++) {
+          confettiParticles.push({
+            x: width * 0.5 + (Math.random() - 0.5) * width * 0.5,
+            y: height * 0.25 + (Math.random() - 0.5) * 80,
+            vx: (Math.random() - 0.5) * 6,
+            vy: Math.random() * -5 - 1.5,
+            size: Math.random() * 6 + 3,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.2,
+            life: 1
+          });
+        }
+      }
+
+      function animateFX() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Snow
+        for (let i = 0; i < snowflakes.length; i++) {
+          const s = snowflakes[i];
+          s.y += s.speedY;
+          s.x += s.speedX + Math.sin(s.y * 0.01) * 0.15;
+          if (s.y > height + 5) {
+            s.y = -5;
+            s.x = Math.random() * width;
+          }
+          if (s.x > width + 5) s.x = -5;
+          if (s.x < -5) s.x = width + 5;
+
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.opacity})`;
+          ctx.fill();
+        }
+
+        // Confetti
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vy += 0.09; // gravity
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.life -= 0.0045;
+
+          if (p.life <= 0 || p.y > height + 20) {
+            confettiParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        }
+
+        // Gentle celebratory sprinkle while on victory screen
+        if (confettiActive && confettiParticles.length < 35 && Math.random() < 0.06) {
+          spawnConfettiBurst(8);
+        }
+
+        requestAnimationFrame(animateFX);
+      }
+
+      /* =========================================
+         INITIALIZE
+         ========================================= */
+      window.addEventListener("resize", () => {
+        resizeCanvas();
+        initSnow();
+      });
+
+      window.addEventListener("load", () => {
+        resizeCanvas();
+        initSnow();
+        animateFX();
+
+        loadState();
+        buildTracker();
+        updateHeader();
+
+        if (state.solved.length >= ROOMS.length) {
+          showVictoryScreen();
+        } else if (state.started) {
+          renderCurrentRoom();
+        } else {
+          showScreen(introScreen);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
